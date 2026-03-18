@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal Session · 代码速录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background: #1a1e24;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Fira Code', 'Cascadia Code', 'Consolas', 'Monaco', 'Courier New', monospace;
+            padding: 16px;
+        }
+        .terminal {
+            background: #0c0f14;
+            width: 950px;
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 0 1px #2d3a4e inset;
+            overflow: hidden;
+            border-top: 2px solid #2b3b4e;
+        }
+        .terminal-header {
+            background: #1e2a36;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid #2b3b4e;
+        }
+        .terminal-dots {
+            display: flex;
+            gap: 8px;
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .dot.red { background: #ff5f56; }
+        .dot.yellow { background: #ffbd2e; }
+        .dot.green { background: #27c93f; }
+        .terminal-title {
+            color: #8e9eb0;
+            font-size: 13px;
+            margin-left: 8px;
+            letter-spacing: 0.5px;
+        }
+        .terminal-title i {
+            color: #569cd6;
+            font-style: normal;
+            margin-right: 6px;
+        }
+        .terminal-body {
+            padding: 24px 20px 20px;
+            background: #0c0f14;
+        }
+        .prompt-line {
+            display: flex;
+            align-items: center;
+            color: #4ec9b0;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+        .prompt-sign {
+            color: #569cd6;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        .prompt-path {
+            color: #d4d4d4;
+            background: #1e2a36;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 13px;
+            border: 1px solid #2b3b4e;
+        }
+        .target-code {
+            background: #141a22;
+            border-left: 4px solid #569cd6;
+            padding: 20px 24px;
+            margin: 20px 0 16px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 24px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            word-break: break-all;
+            line-height: 1.5;
+            color: #cee0ff;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            border: 1px solid #2e3f55;
+            flex-wrap: wrap;
+        }
+        /* 字符级高亮 */
+        .target-code .char {
+            display: inline-block;
+            white-space: pre; /* 保留空格 */
+        }
+        .target-code .char.correct {
+            color: #a6e3a1;
+        }
+        .target-code .char.incorrect {
+            color: #f38ba8;
+            background: rgba(243, 139, 168, 0.15);
+            text-decoration: underline wavy #f38ba8;
+        }
+        .target-code .char.pending {
+            color: #6c7a8a;
+        }
+        .input-area {
+            display: flex;
+            align-items: center;
+            background: #141a22;
+            border: 1px solid #2e3f55;
+            border-radius: 4px;
+            padding: 8px 16px;
+            margin: 20px 0 12px;
+        }
+        .input-prefix {
+            color: #6a9955;
+            font-size: 18px;
+            margin-right: 12px;
+        }
+        #userInput {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #d4d4d4;
+            font-family: inherit;
+            font-size: 20px;
+            flex: 1;
+            padding: 8px 0;
+            caret-color: #569cd6;
+        }
+        #userInput::placeholder {
+            color: #3f5369;
+            font-size: 16px;
+            font-style: italic;
+        }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            color: #9baec8;
+            font-size: 15px;
+            margin-top: 12px;
+            padding: 10px 0 4px;
+            border-top: 1px solid #1e2a36;
+        }
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-label {
+            color: #6d8dad;
+        }
+        .status-value {
+            color: #f1c40f;
+            font-weight: 600;
+            background: #1e2a36;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 16px;
+        }
+        .combo-badge {
+            background: #264f78;
+            color: #fff;
+            padding: 2px 14px;
+            border-radius: 30px;
+            font-weight: 600;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        .action-btn {
+            background: #1e2a36;
+            color: #e0eaf5;
+            border: none;
+            font-family: inherit;
+            font-size: 13px;
+            padding: 4px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            border: 1px solid #3a6182;
+            transition: 0.1s;
+        }
+        .action-btn:hover {
+            background: #2a3f58;
+        }
+        .skip-btn {
+            border-color: #e5a55d;
+            color: #ffd966;
+        }
+        .skip-btn:hover {
+            background: #3f4e3f;
+        }
+        .hint-box {
+            color: #4f6f8f;
+            font-size: 13px;
+            padding: 8px 4px 0;
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px dashed #1e2a36;
+            margin-top: 10px;
+        }
+        .hint-box kbd {
+            background: #1e2a36;
+            color: #b5d3f0;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 12px;
+            border: 1px solid #3e5a77;
+        }
+        .reset-btn {
+            background: #1e2a36;
+            color: #e0eaf5;
+            border: none;
+            font-family: inherit;
+            font-size: 13px;
+            padding: 4px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            border: 1px solid #3a6182;
+            transition: 0.1s;
+        }
+        .reset-btn:hover {
+            background: #2a3f58;
+        }
+    </style>
+</head>
+<body>
+<div class="terminal">
+    <div class="terminal-header">
+        <div class="terminal-dots">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+        </div>
+        <div class="terminal-title"><i>λ</i> developer@ws-8864: ~/code/playground</div>
+    </div>
+    <div class="terminal-body">
+        <div class="prompt-line">
+            <span class="prompt-sign">$></span>
+            <span class="prompt-path">/home/dev/playground (main)</span>
+        </div>
+
+        <!-- 待输入的目标代码（字符级高亮） -->
+        <div class="target-code" id="targetDisplay"></div>
+
+        <!-- 输入区域（空格可以自由输入） -->
+        <div class="input-area">
+            <span class="input-prefix">⤷</span>
+            <input type="text" id="userInput" placeholder="键入上方指令后回车..." autofocus>
+        </div>
+
+        <!-- 状态栏 + 操作按钮 -->
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-label">✔ 准确指令</span>
+                <span class="status-value" id="scoreDisplay">0</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">⚡ 连击</span>
+                <span class="status-value combo-badge" id="comboDisplay">0</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">📦 长度</span>
+                <span class="status-value" id="lengthDisplay">0</span>
+            </div>
+            <div class="action-buttons">
+                <button class="action-btn skip-btn" id="skipButton">⏭ 跳过</button>
+                <button class="action-btn reset-btn" id="resetButton">↻ 重置</button>
+            </div>
+        </div>
+
+        <!-- 快捷提示 -->
+        <div class="hint-box">
+            <span><kbd>Enter</kbd> 提交 · <kbd>Esc</kbd> 暂停/继续 · <kbd>点击跳过</kbd> 刷新指令</span>
+            <span id="pauseIndicator">● 运行中</span>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // ---------- 游戏配置 ----------
+    const targetDisplay = document.getElementById('targetDisplay');
+    const userInput = document.getElementById('userInput');
+    const scoreSpan = document.getElementById('scoreDisplay');
+    const comboSpan = document.getElementById('comboDisplay');
+    const lengthSpan = document.getElementById('lengthDisplay');
+    const resetBtn = document.getElementById('resetButton');
+    const skipBtn = document.getElementById('skipButton');
+    const pauseIndicator = document.getElementById('pauseIndicator');
+
+    // 词库 ———— 伪装成开发中常见的命令、代码片段、Git指令、函数名
+    const commandPool = [
+        "git status",
+        "npm install lodash",
+        "console.log('hello world');",
+        "const sum = (a,b) => a + b;",
+        "docker-compose up -d",
+        "ssh user@192.168.1.10",
+        "sudo systemctl restart nginx",
+        "function debounce(fn, delay) {}",
+        "git commit -m \"fix: typo\"",
+        "python3 manage.py runserver",
+        "curl -X GET https://api.example.com",
+        "kubectl get pods --all-namespaces",
+        "if (isValid) { return true; }",
+        "import React from 'react';",
+        "cd /var/log && tail -f syslog",
+        "chmod +x deploy.sh",
+        "npx create-react-app my-app",
+        "alias ll='ls -la'",
+        "echo $PATH | tr ':' '\n'",
+        "grep -r 'TODO' ./src",
+        "SELECT * FROM users WHERE id = 1;",
+        "update user set name = 'John';",
+        "ps aux | grep node",
+        "vim ~/.bashrc",
+        "git checkout -b feature/new-ui",
+        "npm run build --prod",
+        "python -m venv venv",
+        "print('hello, world')",
+        "let count = 0;",
+        "document.querySelector('#app');",
+        "margin: 0 auto;",
+        "background-color: #1e2a36;",
+        "flex-direction: row;",
+        "<?php echo 'hi'; ?>",
+        "public static void main(String[] args) {}",
+        "System.out.println('test');",
+        "fmt.Println(\"hello\")",
+        "with open('file.txt') as f:",
+        "plt.plot(x, y, label='line')",
+        "data = pd.read_csv('data.csv')"
+    ];
+
+    // ---------- 游戏状态 ----------
+    let currentText = "";               // 当前显示的目标文本
+    let score = 0;
+    let combo = 0;                      // 连续正确次数
+    let paused = false;
+
+    // ---------- 辅助函数 ----------
+    function updateUI() {
+        scoreSpan.textContent = score;
+        comboSpan.textContent = combo;
+        lengthSpan.textContent = currentText.length;
+        pauseIndicator.textContent = paused ? '⏸ 已暂停' : '● 运行中';
+        pauseIndicator.style.color = paused ? '#f39c12' : '#6aff8c';
+    }
+
+    // 将目标文本拆分为字符span
+    function renderTargetAsSpans(text) {
+        targetDisplay.innerHTML = ''; // 清空
+        for (let ch of text) {
+            const span = document.createElement('span');
+            span.className = 'char pending'; // 初始都处于待输入状态
+            span.textContent = ch;
+            targetDisplay.appendChild(span);
+        }
+    }
+
+    // 根据当前输入更新字符高亮
+    function updateHighlight() {
+        if (paused) return; // 暂停时不更新
+        const input = userInput.value;
+        const chars = targetDisplay.querySelectorAll('.char');
+        const targetLen = currentText.length;
+
+        for (let i = 0; i < chars.length; i++) {
+            const span = chars[i];
+            span.classList.remove('correct', 'incorrect', 'pending');
+            if (i < input.length) {
+                // 已输入部分
+                if (input[i] === currentText[i]) {
+                    span.classList.add('correct');
+                } else {
+                    span.classList.add('incorrect');
+                }
+            } else {
+                // 未输入部分
+                span.classList.add('pending');
+            }
+        }
+
+        // 如果输入比目标长，无法高亮多出的字符，但会在回车时提示错误，也可以额外显示提示
+        // 为了简洁，我们暂不处理
+    }
+
+    // 从词库随机选择一段文字，根据得分增加长度趋势
+    function getRandomText() {
+        let longCandidates = commandPool.filter(cmd => cmd.length > 30);
+        let mediumCandidates = commandPool.filter(cmd => cmd.length > 15 && cmd.length <= 30);
+        let shortCandidates = commandPool.filter(cmd => cmd.length <= 15);
+
+        if (score < 10) {
+            let mix = shortCandidates.concat(mediumCandidates);
+            return mix[Math.floor(Math.random() * mix.length)];
+        } else if (score < 30) {
+            let mix = mediumCandidates.concat(longCandidates);
+            return mix[Math.floor(Math.random() * mix.length)];
+        } else {
+            if (Math.random() < 0.3 && longCandidates.length > 0) {
+                return longCandidates[Math.floor(Math.random() * longCandidates.length)];
+            } else {
+                let base = commandPool[Math.floor(Math.random() * commandPool.length)];
+                if (Math.random() > 0.5) {
+                    base += " --verbose --debug --trace";
+                } else {
+                    base += " | grep 'error' | wc -l";
+                }
+                return base;
+            }
+        }
+    }
+
+    // 更新目标文本，并重新渲染
+    function setNewTarget() {
+        if (paused) return;
+        currentText = getRandomText();
+        renderTargetAsSpans(currentText);
+        updateUI();
+        // 清空输入框并更新高亮（此时输入框为空，所有字符变为pending）
+        userInput.value = '';
+        updateHighlight();
+    }
+
+    // 跳过当前指令（刷新）
+    function skipCurrent() {
+        if (paused) return;
+        combo = 0;          // 跳过视为连击中断
+        setNewTarget();
+        updateUI();
+    }
+
+    // 重置游戏
+    function resetGame() {
+        score = 0;
+        combo = 0;
+        paused = false;
+        userInput.disabled = false;
+        userInput.value = '';
+        setNewTarget();
+        updateUI();
+        userInput.focus();
+    }
+
+    // 处理正确输入
+    function handleCorrect() {
+        score += 1;
+        combo += 1;
+        // 视觉反馈：绿色闪烁
+        targetDisplay.style.transition = 'background 0.1s';
+        targetDisplay.style.background = '#1e422e';
+        setTimeout(() => {
+            targetDisplay.style.background = '#141a22';
+        }, 80);
+        setNewTarget(); // 刷新新指令
+    }
+
+    // 处理错误输入
+    function handleMistake() {
+        combo = 0;
+        // 红色闪烁提醒
+        targetDisplay.style.transition = 'background 0.1s';
+        targetDisplay.style.background = '#5a2e2e';
+        setTimeout(() => {
+            targetDisplay.style.background = '#141a22';
+        }, 150);
+        updateUI();
+        // 保留输入框内容，让用户看到错误高亮
+    }
+
+    // ---------- 事件监听 ----------
+    // 输入框：实时高亮
+    userInput.addEventListener('input', updateHighlight);
+
+    // 输入框键盘事件：回车提交
+    userInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            if (paused) return;
+
+            const typed = userInput.value;
+            if (typed === currentText) {
+                handleCorrect();
+            } else {
+                handleMistake();
+            }
+        }
+        // 其他键（包括空格）正常输入
+    });
+
+    // 全局键盘事件：ESC暂停/继续
+    window.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' || e.code === 'Escape') {
+            e.preventDefault();
+            paused = !paused;
+            userInput.disabled = paused;
+            if (!paused) {
+                userInput.focus();
+                updateHighlight(); // 恢复高亮
+            } else {
+                // 暂停时清除高亮？可以保留但不再更新，也可以重置为pending
+                // 简单起见，不改变高亮，但输入框禁用
+            }
+            updateUI();
+        }
+    });
+
+    // 跳过按钮
+    skipBtn.addEventListener('click', function() {
+        if (paused) return;
+        skipCurrent();
+        userInput.focus();
+    });
+
+    // 重置按钮
+    resetBtn.addEventListener('click', resetGame);
+
+    // 点击终端区域让输入框获得焦点
+    document.querySelector('.terminal').addEventListener('click', function(e) {
+        if (!paused && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+            userInput.focus();
+        }
+    });
+
+    // 初始化
+    resetGame();
+
+    // 定期检查焦点（方便连续输入）
+    setInterval(() => {
+        if (!paused && document.activeElement !== userInput) {
+            userInput.focus();
+        }
+    }, 200);
+})();
+</script>
+</body>
+</html>
